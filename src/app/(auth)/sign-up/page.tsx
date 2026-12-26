@@ -1,78 +1,78 @@
-'use client'
+"use client";
 
-import React, { useEffect, useState } from 'react'
-import { FcGoogle } from 'react-icons/fc'
-import { FiGift } from 'react-icons/fi'
-import SpotlightCard from '@/components/SpotlightCard'
-import { authClient } from '@/lib/auth-client'
+import { useEffect, useState } from "react";
+import { FcGoogle } from "react-icons/fc";
+import { FiGift } from "react-icons/fi";
+import SpotlightCard from "@/components/SpotlightCard";
+import { authClient } from "@/lib/auth-client";
 
-const providers = [{ id: 'google', label: 'Google', Icon: FcGoogle }] as const
+const providers = [{ id: "google", label: "Google", Icon: FcGoogle }] as const;
 
-type ProviderId = (typeof providers)[number]['id']
+type ProviderId = (typeof providers)[number]["id"];
 
 const errorMessages: Record<string, string> = {
-  access_denied: 'Sign-in was cancelled. Try again when you’re ready.',
+  access_denied: "Sign-in was cancelled. Try again when you’re ready.",
   account_not_linked:
-    'This email already has an account. Sign in the way you did before.',
-  signup_disabled: 'New signups are closed right now.',
-}
+    "This email already has an account. Sign in the way you did before.",
+  signup_disabled: "New signups are closed right now.",
+};
 
-const fallbackError = 'We couldn’t sign you in. Please try again.'
+const fallbackError = "We couldn’t sign you in. Please try again.";
 
 const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 const SignUpPage = () => {
-  const [loading, setLoading] = useState<ProviderId | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState<ProviderId | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Errors from Google or the callback come back as ?error=code
-    const code = new URLSearchParams(window.location.search).get('error')
+    const code = new URLSearchParams(window.location.search).get("error");
     if (code) {
-      setError(errorMessages[code] ?? fallbackError)
-      window.history.replaceState(null, '', window.location.pathname)
+      setError(errorMessages[code] ?? fallbackError);
+      window.history.replaceState(null, "", window.location.pathname);
     }
 
     // Stop the spinner if the browser restores this page on "Back"
     const reset = (e: PageTransitionEvent) => {
-      if (e.persisted) setLoading(null)
-    }
-    window.addEventListener('pageshow', reset)
-    return () => window.removeEventListener('pageshow', reset)
-  }, [])
+      if (e.persisted) setLoading(null);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const handleProvider = async (id: ProviderId) => {
-    setLoading(id)
-    setError(null)
+    setLoading(id);
+    setError(null);
 
     try {
       const { error } = await authClient.signIn.social({
         provider: id,
-        callbackURL: '/', // where to go after signing in
+        callbackURL: "/", // where to go after signing in
         errorCallbackURL: window.location.pathname,
-      })
+      });
 
       if (error) {
         setError(
           error.status === 429
-            ? 'Too many attempts. Wait a moment and try again.'
+            ? "Too many attempts. Wait a moment and try again."
             : fallbackError,
-        )
-        setLoading(null)
+        );
+        setLoading(null);
       }
       // On success, keep the spinner until the browser redirects
     } catch {
-      setError('Network error. Check your connection and try again.')
-      setLoading(null)
+      setError("Network error. Check your connection and try again.");
+      setLoading(null);
     }
-  }
+  };
 
   return (
     <div className="grid min-h-screen place-items-center bg-black p-4">
       <div className="w-full max-w-[580px]">
         <SpotlightCard
-        style={{}}
+          style={{}}
           theme="dark"
           spotlightColor="#ffffff"
           intensity={0.15}
@@ -113,9 +113,9 @@ const SignUpPage = () => {
                   disabled={loading !== null}
                   aria-busy={loading === id}
                   className={`relative h-14 w-full cursor-pointer disabled:cursor-wait disabled:opacity-70 rounded-2xl font-semibold transition-colors sm:text-lg ${focusRing} ${
-                    id === 'google'
-                      ? 'bg-white text-black hover:bg-neutral-200'
-                      : 'bg-white/5 hover:bg-white/10'
+                    id === "google"
+                      ? "bg-white text-black hover:bg-neutral-200"
+                      : "bg-white/5 hover:bg-white/10"
                   }`}
                 >
                   <span className="absolute left-5 top-1/2 -translate-y-1/2">
@@ -128,7 +128,7 @@ const SignUpPage = () => {
                       <Icon size={24} aria-hidden />
                     )}
                   </span>
-                  {loading === id ? 'Connecting…' : `Continue with ${label}`}
+                  {loading === id ? "Connecting…" : `Continue with ${label}`}
                 </button>
               ))}
             </div>
@@ -139,16 +139,21 @@ const SignUpPage = () => {
             </p>
 
             <p className="mt-16 text-center text-sm text-neutral-500">
-              By continuing, you agree to the{' '}
-              <a href="/terms" className="underline">Terms of Use</a>, acknowledge the{' '}
-              <a href="/privacy" className="underline">Privacy Policy</a> and confirm
-              that you are at least 18 years old.
+              By continuing, you agree to the{" "}
+              <a href="/terms" className="underline">
+                Terms of Use
+              </a>
+              , acknowledge the{" "}
+              <a href="/privacy" className="underline">
+                Privacy Policy
+              </a>{" "}
+              and confirm that you are at least 18 years old.
             </p>
           </div>
         </SpotlightCard>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default SignUpPage
+export default SignUpPage;

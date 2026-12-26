@@ -1,15 +1,15 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import {db } from "@/prisma/db"; // your prisma client instance
+import { db } from "@/prisma/db"; // your prisma client instance
 
 export const auth = betterAuth({
-    database: prismaAdapter(db, {
-        provider: "postgresql", // or "mysql", "sqlite", ...etc
-    }),
-    socialProviders:{
-        google:{
-              clientId: process.env.GITHUB_CLIENT_ID as string, 
-      clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
-        }
-    }
+  database: prismaAdapter(db, {
+    provider: "postgresql", // or "mysql", "sqlite", ...etc
+  }),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+    },
+  },
 });
