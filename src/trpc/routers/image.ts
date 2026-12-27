@@ -1,15 +1,15 @@
+
 import { z } from "zod";
-import { deleteFace } from "@/features/face/services/delete_face";
-import {
-  getAllFaces,
-  getFacesWithImageUrl,
-} from "@/features/face/services/get_all_faces";
-import { uploadFace } from "@/features/face/services/upload_face";
+import { BlurMethod } from "@blurfield/js";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { uploadMedia } from "@/features/media/services";
+import {
+  blurImage,
+  blurImageFiltered,
+} from "@/features/image/services/blur_image";
+import { blur_method } from "@/generated/prisma/enums";
 
 export const imageRouter = createTRPCRouter({
-
   upload: protectedProcedure
     .input(
       z.object({
@@ -24,5 +24,37 @@ export const imageRouter = createTRPCRouter({
         ...input,
         userId: ctx.user.id,
       }),
+    ),
+
+  blur: protectedProcedure
+    .input(
+      z.object({
+        media_id: z.string().min(1),
+        blur_method: z.nativeEnum(blur_method),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      blurImage(
+        ctx.user.id,
+        input.media_id,
+        input.blur_method,
+      ),
+    ),
+
+  blurFiltered: protectedProcedure
+    .input(
+      z.object({
+        media_id: z.string().min(1),
+        face_id: z.string().min(1),
+        blur_method: z.nativeEnum(blur_method),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      blurImageFiltered(
+        ctx.user.id,
+        input.media_id,
+        input.face_id,
+        input.blur_method,
+      ),
     ),
 });

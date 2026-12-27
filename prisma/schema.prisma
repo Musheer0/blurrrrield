@@ -19,7 +19,7 @@ model User {
   accounts      Account[]
   medias        Media[]
   faces         Face[]
-
+  image_generations ImageGeneration[]
   @@unique([email])
   @@map("user")
 }
@@ -105,4 +105,23 @@ model Face {
   @@index([userId])
   @@index([face_name, userId])
   @@map("face")
+}
+enum blur_method{
+  pixelate 
+   gaussian 
+   blackout 
+    elliptical 
+    median
+}
+model ImageGeneration {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media_id  String 
+  blur_method blur_method @default(pixelate)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  @@index([media_id])
+  @@index([userId])
+  @@map("image_generation")
 }
