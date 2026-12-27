@@ -1,41 +1,57 @@
 "use server";
 
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { TRPCError } from "@trpc/server";
+import { Redis } from "@upstash/redis";
+import type { MEDIA_TYPE } from "@/generated/prisma/enums";
+import { generateMediaKey } from "../lib/media-key";
 import { getMaxMediaSize, normalizeMediaType } from "../lib/media-types";
 
-const PRESIGN_EXPIRES_IN = 60 * 10; // 10 minutes
+const PRESIGN_EXPIRES_IN = 60 * 10; // 10 minutes for uploads
+const ONE_DAY_SECONDS = 60 * 60 * 24; // 1 day for reads
+const CACHE_TTL_SECONDS = ONE_DAY_SECONDS - 60; // refresh before the URL expires
 
 let s3: S3Client | null = null;
+let redis: Redis | null = null;
 
 const getS3Client = (): S3Client => {
   if (s3) return s3;
 
-  const {
-    AWS_REGION: region,
-    AWS_ENDPOINT_URL_S3: endpoint,
-    AWS_ACCESS_KEY_ID: accessKeyId,
-    AWS_SECRET_ACCESS_KEY: secretAccessKey,
-  } = process.env;
+  s3 = new S3Client({ forcePathStyle: true });
 
-  if (!region || !endpoint || !accessKeyId || !secretAccessKey) {
+  return s3;
+};
+
+const getRedis = (): Redis => {
+  if (redis) return redis;
+
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
-      message: "Object storage is not configured",
+      message: "Redis is not configured",
     });
   }
 
-  s3 = new S3Client({
-    region,
-    endpoint,
-    forcePathStyle: true, // required for S3-compatible endpoints such as Neon
-    credentials: { accessKeyId, secretAccessKey },
-    // Avoid signing an empty-body checksum, which breaks browser PUT uploads.
-    requestChecksumCalculation: "WHEN_REQUIRED",
-  });
+  redis = new Redis({ url, token });
+  return redis;
+};
 
-  return s3;
+const getBucket = (): string => {
+  const bucket = process.env.BUCKET;
+  if (!bucket) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Object storage bucket is not configured",
+    });
+  }
+  return bucket;
 };
 
 export const getUploadUrl = async (key: string, type: string) => {
@@ -47,14 +63,7 @@ export const getUploadUrl = async (key: string, type: string) => {
     });
   }
 
-  const bucket = process.env.BUCKET;
-  if (!bucket) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Object storage bucket is not configured",
-    });
-  }
-
+  const bucket = getBucket();
   const contentType = normalizeMediaType(type);
   const url = await getSignedUrl(
     getS3Client(),
@@ -67,4 +76,47 @@ export const getUploadUrl = async (key: string, type: string) => {
   );
 
   return { url, key, contentType, maxSize };
+};
+
+export type GetMediaUrlInput = {
+  userId: string;
+  mediaId: string;
+  mediaType: MEDIA_TYPE;
+  optionalId?: string;
+};
+
+/** Returns a 1-day presigned S3 GET URL, cached in Redis under the media key. */
+export const getMediaUrl = async ({
+  userId,
+  mediaId,
+  mediaType,
+  optionalId,
+}: GetMediaUrlInput): Promise<string> => {
+  const mediaKey = generateMediaKey(userId, mediaId, mediaType, optionalId);
+  const cacheKey = `media:url:${mediaKey}`;
+
+  let cached: string | null = null;
+  try {
+    cached = await getRedis().get<string>(cacheKey);
+  } catch {
+    // Cache unavailable: fall back to presigning directly.
+  }
+  if (cached) return cached;
+
+  const url = await getSignedUrl(
+    getS3Client(),
+    new GetObjectCommand({
+      Bucket: getBucket(),
+      Key: mediaKey,
+    }),
+    { expiresIn: ONE_DAY_SECONDS },
+  );
+
+  try {
+    await getRedis().set(cacheKey, url, { ex: CACHE_TTL_SECONDS });
+  } catch {
+    // Cache unavailable: still return the freshly signed URL.
+  }
+
+  return url;
 };

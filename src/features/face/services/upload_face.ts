@@ -75,7 +75,7 @@ export const uploadFace = async ({
       select: { id: true },
     });
 
-    return { url, key, mediaId, faceId: face.id, maxSize };
+    return { url, key, contentType, mediaId, faceId: face.id, maxSize };
   } catch (error) {
     await db.media.delete({ where: { id: mediaId } }).catch(() => {});
     throw error;

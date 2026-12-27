@@ -1,9 +1,13 @@
 import Login from "@/components/auth/login";
+import { Button } from "@/components/ui/button";
+import { UploadDialog } from "@/features/face/components";
 
 const page = () => {
   return (
     <div className="grid ">
-      <Login />
+    <UploadDialog>
+     <Button>Upload</Button>
+    </UploadDialog>
     </div>
   );
 };
