@@ -14,7 +14,7 @@ export function FaceCard({ face }: FaceCardProps) {
   const [imageError, setImageError] = React.useState(false);
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-shadow hover:shadow-[0_0_40px_color-mix(in_oklab,var(--foreground)_14%,transparent)]">
       <div className="relative aspect-square w-full overflow-hidden bg-muted">
         {imageError ? (
           <div className="flex size-full items-center justify-center text-muted-foreground">
@@ -33,16 +33,16 @@ export function FaceCard({ face }: FaceCardProps) {
         <DeleteFaceDialog face={face}>
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="icon-sm"
             aria-label={`Delete ${face.face_name}`}
-            className="absolute top-2 right-2 rounded-full bg-background/80 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className="absolute top-2 right-2 rounded-full border border-border bg-background/80 transition-opacity hover:text-destructive focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
           >
             <Trash2 className="size-4" />
           </Button>
         </DeleteFaceDialog>
       </div>
-      <div className="truncate px-3 py-2 text-center text-sm font-medium">
+      <div className="truncate absolute bottom-0  left-0 capitalize  px-3 py-2.5  text-lg w-full bg-linear-180 from-transparent to-black font-semibold">
         {face.face_name}
       </div>
     </div>

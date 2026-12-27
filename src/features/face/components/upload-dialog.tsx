@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Loader2, Upload, X } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -111,7 +111,9 @@ function UploadDialogRoot({
       return;
     }
     if (selected.size > MAX_FACE_SIZE_BYTES) {
-      setValidationError("File exceeds the maximum allowed face size (2 MB)");
+      setValidationError(
+        `File exceeds the maximum allowed face size (${MAX_FACE_SIZE} MB)`,
+      );
       setFile(null);
       return;
     }
@@ -175,22 +177,27 @@ function UploadDialogRoot({
   return (
     <Dialog open={open} onOpenChange={setOpen} {...props}>
       {renderedChildren}
-      <DialogContent className="max-w-sm rounded-3xl">
-        <DialogHeader>
-          <DialogTitle>Face upload dialog</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="dark max-w-sm gap-5 rounded-3xl border border-border bg-background bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:24px_24px] p-6 text-foreground shadow-[0_0_80px_color-mix(in_oklab,var(--foreground)_12%,transparent)]">
+        <DialogHeader className="items-center text-center">
+          <DialogTitle className="text-2xl font-extrabold uppercase leading-tight tracking-tight">
+            Keep a face
+            <span className="block text-muted-foreground">unblurred.</span>
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             Add a name and choose an image (max {MAX_FACE_SIZE} MB).
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
-            placeholder="name"
+            placeholder="Name"
+            aria-label="Face name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={MAX_FACE_NAME_LENGTH}
             disabled={isPending}
-            aria-invalid={Boolean(validationError && !file)}
+            aria-invalid={Boolean(validationError && !name.trim())}
+            className="h-11 rounded-xl border-border bg-muted px-4 text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/30"
           />
 
           <div className="relative">
@@ -200,7 +207,10 @@ function UploadDialogRoot({
               accept="image/*"
               className="hidden"
               disabled={isPending}
-              onChange={(event) => selectFile(event.target.files?.[0] ?? null)}
+              onChange={(event) => {
+                selectFile(event.target.files?.[0] ?? null);
+                event.target.value = "";
+              }}
             />
             <button
               type="button"
@@ -213,7 +223,7 @@ function UploadDialogRoot({
                 if (!isPending) selectFile(event.dataTransfer.files[0] ?? null);
               }}
               className={cn(
-                "flex min-h-48 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-border p-4 text-center text-muted-foreground transition-colors hover:border-ring hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+                "flex min-h-52 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-input bg-muted p-4 text-center text-muted-foreground transition-colors hover:border-ring hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50",
               )}
             >
               {previewUrl ? (
@@ -222,14 +232,16 @@ function UploadDialogRoot({
                   <img
                     src={previewUrl}
                     alt="Selected face"
-                    className="absolute inset-0 size-full object-cover"
+                    className="absolute inset-0 size-full rounded-2xl object-cover"
                   />
                   <span className="sr-only">{file?.name}</span>
                 </>
               ) : (
                 <span className="flex flex-col items-center gap-2">
-                  <Upload className="size-6" />
-                  <span>media</span>
+                  <span className="rounded-full border border-border bg-secondary p-3 text-primary">
+                    <Plus className="size-6" />
+                  </span>
+                  <span className="font-semibold text-foreground">Upload media</span>
                   <span className="text-xs">Click or drop an image</span>
                 </span>
               )}
@@ -238,11 +250,8 @@ function UploadDialogRoot({
               <button
                 type="button"
                 aria-label="Remove image"
-                onClick={() => {
-                  selectFile(null);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
-                className="absolute top-2 right-2 rounded-full bg-background/80 p-1 text-foreground"
+                onClick={() => selectFile(null)}
+                className="absolute top-2 right-2 rounded-full border border-border bg-background/70 p-1.5 text-foreground hover:bg-background"
               >
                 <X className="size-4" />
               </button>
@@ -255,12 +264,12 @@ function UploadDialogRoot({
             </p>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="m-0 border-0 bg-transparent p-0">
             <Button
               type="submit"
-              className="w-full"
               size="lg"
               disabled={isPending || !name.trim() || !file}
+              className="h-12 w-full rounded-2xl border-b-4 border-b-[color-mix(in_oklab,var(--primary),black_35%)] bg-primary text-base font-semibold text-primary-foreground hover:bg-primary hover:brightness-105"
             >
               {isPending ? (
                 <>
@@ -268,7 +277,10 @@ function UploadDialogRoot({
                   Uploading...
                 </>
               ) : (
-                "upload"
+                <>
+                  <Plus />
+                  Upload face
+                </>
               )}
             </Button>
           </DialogFooter>
