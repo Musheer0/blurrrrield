@@ -41,9 +41,9 @@ export function FaceSelectDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={children} />
-      <DialogContent className="dark gap-5 rounded-3xl border border-border bg-background p-6 text-foreground sm:max-w-lg">
-        <DialogHeader className="items-center text-center">
-          <DialogTitle className="text-2xl font-extrabold uppercase leading-tight tracking-tight">
+      <DialogContent className="gap-5 sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
             Select a face
           </DialogTitle>
           <DialogDescription>
@@ -90,7 +90,7 @@ export function FaceSelectDialog({
         )}
 
         <UploadDialog>
-          <Button className="h-12 w-full rounded-2xl font-semibold">
+          <Button className="h-12 w-full">
             <Plus />
             Add face
           </Button>

@@ -50,7 +50,7 @@ export function FacesList() {
              
             </h2>
             <UploadDialog>
-              <Button className="h-11 rounded-2xl border-b-4 border-b-[color-mix(in_oklab,var(--primary),black_35%)] px-5 font-semibold">
+              <Button className="h-11 px-5">
                 <Plus />
                 Add face
               </Button>

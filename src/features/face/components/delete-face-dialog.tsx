@@ -49,7 +49,7 @@ export function DeleteFaceDialog({ face, children }: DeleteFaceDialogProps) {
       }}
     >
       {trigger}
-      <DialogContent className="max-w-sm rounded-3xl">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Delete {face.face_name}?</DialogTitle>
           <DialogDescription>

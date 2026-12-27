@@ -177,9 +177,9 @@ function UploadDialogRoot({
   return (
     <Dialog open={open} onOpenChange={setOpen} {...props}>
       {renderedChildren}
-      <DialogContent className="dark max-w-sm gap-5 rounded-3xl border border-border bg-background bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:24px_24px] p-6 text-foreground shadow-[0_0_80px_color-mix(in_oklab,var(--foreground)_12%,transparent)]">
-        <DialogHeader className="items-center text-center">
-          <DialogTitle className="text-2xl font-extrabold uppercase leading-tight tracking-tight">
+      <DialogContent className="max-w-sm gap-5 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:24px_24px]">
+        <DialogHeader>
+          <DialogTitle>
             Keep a face
             <span className="block text-muted-foreground">unblurred.</span>
           </DialogTitle>
