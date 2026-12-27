@@ -33,6 +33,8 @@ export const uploadMedia = async ({
   }
 
   const fileName = file_name?.trim();
+    const contentType = normalizeMediaType(file_type);
+
   if (!fileName || fileName.length > MAX_FILE_NAME_LENGTH) {
     throw new TRPCError({
       code: "BAD_REQUEST",
@@ -69,7 +71,7 @@ export const uploadMedia = async ({
     const key = generateMediaKey(userId, created.id, media_type, optional_id);
     const { url } = await getUploadUrl(key, file_type);
 
-    return { url, key, mediaId: created.id, maxSize };
+    return { url, key, mediaId: created.id, maxSize,contentType };
   } catch (error) {
     await db.media.delete({ where: { id: created.id } }).catch(() => { });
     throw error;
