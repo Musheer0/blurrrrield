@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { FACE_KEY_SEGMENT } from "@/features/face/lib/constants";
 import {
   getMaxMediaSize,
   normalizeMediaType,
@@ -7,9 +8,10 @@ import { uploadMedia } from "@/features/media/services";
 import { MEDIA_TYPE } from "@/generated/prisma/enums";
 import { MAX_FACE_SIZE } from "@/lib/constants";
 import { db } from "@/prisma/db";
+import { addFaceToCache } from "./faces_cache";
 
 const MB = 1024 * 1024;
-const FACE_KEY_SEGMENT = "FACE";
+
 const MAX_FACE_NAME_LENGTH = 50;
 
 export type UploadFaceInput = {
@@ -65,19 +67,21 @@ export const uploadFace = async ({
     optional_id: FACE_KEY_SEGMENT,
   });
 
-  try {
-    const face = await db.face.create({
+  const face = await db.face
+    .create({
       data: {
         userId,
         face_name: name,
         media_id: mediaId,
       },
-      select: { id: true },
+    })
+    .catch(async (error: unknown) => {
+      await db.media.delete({ where: { id: mediaId } }).catch(() => {});
+      throw error;
     });
 
-    return { url, key, contentType, mediaId, faceId: face.id, maxSize };
-  } catch (error) {
-    await db.media.delete({ where: { id: mediaId } }).catch(() => {});
-    throw error;
-  }
+  // Cache updates are best-effort: a Redis failure must not leave a Face row without its Media row.
+  await addFaceToCache(userId, face).catch(() => {});
+
+  return { url, key, contentType, mediaId, faceId: face.id, maxSize };
 };

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTRPC } from "@/trpc/client";
 import { useFaceUploadUrl } from "./use-face-upload-url";
 
 export type UploadFaceFileInput = {
@@ -11,6 +12,8 @@ export type UploadFaceFileInput = {
 
 /** Gets a presigned URL via tRPC, then PUTs the file directly to S3. */
 export const useUploadFace = () => {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const faceUploadUrl = useFaceUploadUrl();
 
   return useMutation({
@@ -41,6 +44,11 @@ export const useUploadFace = () => {
       }
 
       return { faceId, mediaId, key, url };
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: trpc.face.getAll.queryKey(),
+      });
     },
   });
 };

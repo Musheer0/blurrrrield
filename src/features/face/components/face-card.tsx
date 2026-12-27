@@ -1,0 +1,50 @@
+"use client";
+
+import { Trash2, UserRound } from "lucide-react";
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import type { FaceWithImageUrl } from "../lib/type";
+import { DeleteFaceDialog } from "./delete-face-dialog";
+
+type FaceCardProps = {
+  face: FaceWithImageUrl;
+};
+
+export function FaceCard({ face }: FaceCardProps) {
+  const [imageError, setImageError] = React.useState(false);
+
+  return (
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+      <div className="relative aspect-square w-full overflow-hidden bg-muted">
+        {imageError ? (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <UserRound className="size-10" />
+          </div>
+        ) : (
+          // biome-ignore lint/performance/noImgElement: presigned S3 URL
+          <img
+            src={face.media_url}
+            alt={face.face_name}
+            loading="lazy"
+            onError={() => setImageError(true)}
+            className="size-full object-cover"
+          />
+        )}
+        <DeleteFaceDialog face={face}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete ${face.face_name}`}
+            className="absolute top-2 right-2 rounded-full bg-background/80 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </DeleteFaceDialog>
+      </div>
+      <div className="truncate px-3 py-2 text-center text-sm font-medium">
+        {face.face_name}
+      </div>
+    </div>
+  );
+}

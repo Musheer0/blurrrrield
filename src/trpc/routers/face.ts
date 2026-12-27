@@ -1,8 +1,17 @@
 import { z } from "zod";
+import { deleteFace } from "@/features/face/services/delete_face";
+import {
+  getAllFaces,
+  getFacesWithImageUrl,
+} from "@/features/face/services/get_all_faces";
 import { uploadFace } from "@/features/face/services/upload_face";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
 export const faceRouter = createTRPCRouter({
+  getAll: protectedProcedure.query(async ({ ctx }) => {
+    const faces = await getAllFaces(ctx.user.id);
+    return getFacesWithImageUrl(ctx.user.id, faces);
+  }),
   upload: protectedProcedure
     .input(
       z.object({
@@ -19,4 +28,7 @@ export const faceRouter = createTRPCRouter({
         userId: ctx.user.id,
       }),
     ),
+  delete: protectedProcedure
+    .input(z.object({ faceId: z.string().min(1) }))
+    .mutation(({ ctx, input }) => deleteFace(ctx.user.id, input.faceId)),
 });

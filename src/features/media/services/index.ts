@@ -71,7 +71,7 @@ export const uploadMedia = async ({
 
     return { url, key, mediaId: created.id, maxSize };
   } catch (error) {
-    await db.media.delete({ where: { id: created.id } }).catch(() => {});
+    await db.media.delete({ where: { id: created.id } }).catch(() => { });
     throw error;
   }
 };

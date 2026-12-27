@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -119,4 +120,10 @@ export const getMediaUrl = async ({
   }
 
   return url;
+};
+
+export const deleteMediaObject = async (key: string): Promise<void> => {
+  await getS3Client().send(
+    new DeleteObjectCommand({ Bucket: getBucket(), Key: key }),
+  );
 };
