@@ -17,6 +17,8 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  medias        Media[]
+  faces         Face[]
 
   @@unique([email])
   @@map("user")
@@ -68,4 +70,39 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+enum MEDIA_TYPE {
+  USER
+  SERVER_GENERATED
+}
+
+model Media {
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  file_size  Int        @default(0)
+  file_name  String
+  file_type  String
+  media_type MEDIA_TYPE @default(USER)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([userId])
+  @@map("media")
+}
+
+model Face {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  face_name String
+  media_id  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([media_id])
+  @@index([userId])
+  @@index([face_name, userId])
+  @@map("face")
 }
