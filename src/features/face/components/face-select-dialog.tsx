@@ -15,6 +15,7 @@ import {
 import { useFaces } from "../hooks";
 import type { FaceWithImageUrl } from "../lib/type";
 import { UploadDialog } from "./upload-dialog";
+import { Face } from "@/generated/prisma/client";
 
 type FaceSelectDialogProps = {
   /** currently selected face */

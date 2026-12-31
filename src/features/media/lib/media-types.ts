@@ -3,7 +3,7 @@ import { MAX_PHOTO_SIZE, MAX_VIDEO_SIZE } from "@/lib/constants";
 const MB = 1024 * 1024;
 
 // SVG is intentionally excluded: it can execute scripts when served inline.
-const IMAGE_TYPES = new Set([
+export const IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -14,7 +14,7 @@ const IMAGE_TYPES = new Set([
   "image/heif",
 ]);
 
-const VIDEO_TYPES = new Set([
+export const VIDEO_TYPES = new Set([
   "video/mp4",
   "video/webm",
   "video/quicktime",

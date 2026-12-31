@@ -16,17 +16,17 @@ export const imageRouter = createTRPCRouter({
         file_name: z.string().trim().min(1).max(255),
         file_type: z.string().min(1),
         file_size: z.number().int().min(0),
-        media_type: z.enum(["USER", "SERVER_GENERATED"]).optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
       uploadMedia({
         ...input,
+        
         userId: ctx.user.id,
       }),
     ),
 
-  blur: protectedProcedure
+  faceblur: protectedProcedure
     .input(
       z.object({
         media_id: z.string().min(1),
@@ -41,7 +41,7 @@ export const imageRouter = createTRPCRouter({
       ),
     ),
 
-  blurFiltered: protectedProcedure
+  faceblurFiltered: protectedProcedure
     .input(
       z.object({
         media_id: z.string().min(1),

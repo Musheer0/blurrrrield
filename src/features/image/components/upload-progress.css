@@ -1,0 +1,18 @@
+@keyframes upload-trail {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+.upload-trail {
+  animation: upload-trail 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-trail {
+    animation-duration: 3s;
+  }
+}
