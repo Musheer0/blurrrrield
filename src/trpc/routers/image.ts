@@ -2,12 +2,29 @@
 import { z } from "zod";
 import { BlurMethod } from "@blurfield/js";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { getMediaUrl } from "@/features/media";
 import { uploadMedia } from "@/features/media/services";
 import {
   blurImage,
   blurImageFiltered,
 } from "@/features/image/services/blur_image";
+import { MEDIA_KEY_SEGMENT } from "@/features/image/lib/constants";
 import { blur_method } from "@/generated/prisma/enums";
+
+const withGeneratedImageUrl = async (
+  userId: string,
+  result: Awaited<ReturnType<typeof blurImage>>,
+) => {
+  const url = await getMediaUrl({
+    userId,
+    mediaId: result.media.id,
+    mediaType: result.media.media_type,
+    media_name: result.media.file_name,
+    optionalId: MEDIA_KEY_SEGMENT,
+  });
+
+  return { ...result, url };
+};
 
 export const imageRouter = createTRPCRouter({
   upload: protectedProcedure
@@ -21,7 +38,7 @@ export const imageRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       uploadMedia({
         ...input,
-        
+        optional_id: MEDIA_KEY_SEGMENT,
         userId: ctx.user.id,
       }),
     ),
@@ -33,11 +50,10 @@ export const imageRouter = createTRPCRouter({
         blur_method: z.nativeEnum(blur_method),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      blurImage(
+    .mutation(async ({ ctx, input }) =>
+      withGeneratedImageUrl(
         ctx.user.id,
-        input.media_id,
-        input.blur_method,
+        await blurImage(ctx.user.id, input.media_id, input.blur_method),
       ),
     ),
 
@@ -49,12 +65,15 @@ export const imageRouter = createTRPCRouter({
         blur_method: z.nativeEnum(blur_method),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      blurImageFiltered(
+    .mutation(async ({ ctx, input }) =>
+      withGeneratedImageUrl(
         ctx.user.id,
-        input.media_id,
-        input.face_id,
-        input.blur_method,
+        await blurImageFiltered(
+          ctx.user.id,
+          input.media_id,
+          input.face_id,
+          input.blur_method,
+        ),
       ),
     ),
 });

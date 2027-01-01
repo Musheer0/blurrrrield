@@ -10,6 +10,7 @@ export const generateMediaKey = (
   userId: string,
   mediaId: string,
   mediaType: MEDIA_TYPE,
+  media_name:string,
   optionalId?: string,
 ): string => {
   const segments = [
@@ -28,5 +29,5 @@ export const generateMediaKey = (
     throw new Error("Invalid media key segment");
   }
 
-  return segments.join("/");
+  return segments.join("/")+`-${media_name}`;
 };

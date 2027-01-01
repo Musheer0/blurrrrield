@@ -6,6 +6,7 @@ import "./upload-progress.css"
 type UploadProgressProps = {
   isPreparing: boolean
   isUploading: boolean
+  isBlurring: boolean
   percentage: number
 }
 
@@ -29,17 +30,23 @@ const TRAIL_GRADIENT =
 const UploadProgress = ({
   isPreparing,
   isUploading,
+  isBlurring,
   percentage,
 }: UploadProgressProps) => {
   const width = `${isUploading ? percentage : 0}%`
-  const isWaiting = isPreparing || (isUploading && percentage === 0)
+  const isWaiting =
+    isPreparing || isBlurring || (isUploading && percentage === 0)
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-30 w-full overflow-x-clip">
       <div className="mb-2 flex items-center justify-between px-4 text-xs text-white/60">
         <span className="flex items-center gap-2">
           <RefreshCw className="size-3 animate-spin" />
-          {isPreparing ? "Preparing upload..." : "Uploading image..."}
+          {isBlurring
+            ? "Blurring image..."
+            : isPreparing
+              ? "Preparing upload..."
+              : "Uploading image..."}
         </span>
 
         {isUploading && <span className="tabular-nums">{percentage}%</span>}

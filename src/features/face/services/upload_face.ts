@@ -5,6 +5,7 @@ import {
   normalizeMediaType,
 } from "@/features/media/lib/media-types";
 import { uploadMedia } from "@/features/media/services";
+import { invalidateMediaCache } from "@/features/media";
 import { MEDIA_TYPE } from "@/generated/prisma/enums";
 import { MAX_FACE_SIZE } from "@/lib/constants";
 import { db } from "@/prisma/db";
@@ -76,7 +77,10 @@ export const uploadFace = async ({
       },
     })
     .catch(async (error: unknown) => {
-      await db.media.delete({ where: { id: mediaId } }).catch(() => {});
+      await Promise.all([
+        db.media.delete({ where: { id: mediaId } }).catch(() => {}),
+        invalidateMediaCache(userId, mediaId),
+      ]);
       throw error;
     });
 

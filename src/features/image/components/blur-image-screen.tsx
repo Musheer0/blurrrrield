@@ -7,11 +7,14 @@ import { AlertCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import BlurImageEditor, { BlurOptions } from "./blur-image-editor"
+import BlurResult from "./blur-result"
 import NoImageScreen from "./no-image-screen"
 import UploadPreview from "./upload-preview"
 import UploadProgress from "./upload-progress"
 
 import { FaceWithImageUrl } from "@/features/face/lib/type"
+import { useFaceBlurImage } from "../hooks/use-face-blur-image"
+import { useFaceBlurImageFiltered } from "../hooks/use-face-blur-image-filtered"
 import { useImageUploadUrl } from "../hooks/use-image-upload-url"
 import { useS3Upload } from "@/hooks/use-s3-upload"
 type step  =  
@@ -23,8 +26,12 @@ const BlurImageScreen = () => {
   const [file, setFile] = useState<File | null>(null)
   const [face, setFace] = useState<FaceWithImageUrl | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
+  const [resultUrl, setResultUrl] = useState<string | null>(null)
   const [step, setStep] = useState<step>("EDITING")
   const { mutate, isPending } = useImageUploadUrl()
+
+  const blur = useFaceBlurImage()
+  const blurFiltered = useFaceBlurImageFiltered()
 
   const {
     upload,
@@ -34,8 +41,10 @@ const BlurImageScreen = () => {
     reset: resetUpload,
   } = useS3Upload()
 
-  const isLoading = isPending || isS3Uploading
-  const uploadError = apiError || s3Error
+  const isBlurring = blur.isPending || blurFiltered.isPending
+  const isLoading = isPending || isS3Uploading || isBlurring
+  const uploadError =
+    apiError || s3Error || blur.error?.message || blurFiltered.error?.message
 
   const handleBlur = async (options: BlurOptions) => {
     if (!options.method || !file || isLoading) return
@@ -62,14 +71,30 @@ const BlurImageScreen = () => {
 
             toast.success("Image uploaded successfully!")
 
-            // Continue your blur processing here.
-            console.log({
-              mediaId: data.mediaId,
-              key: data.key,
-              maxSize: data.maxSize,
-              method: options.method,
-              faceId: face?.id ?? null,
-            })
+            const onSuccess = (result: { url: string }) => {
+              toast.success("Image blurred successfully!")
+              setResultUrl(result.url)
+            }
+
+            const onError = (error: { message?: string }) => {
+              const message = error.message || "Image blur failed."
+              setApiError(message)
+              toast.error(message)
+            }
+
+            const input = {
+              media_id: data.mediaId,
+              blur_method: options.method,
+            }
+
+            if (face?.id) {
+              blurFiltered.mutate(
+                { ...input, face_id: face.id },
+                { onSuccess, onError },
+              )
+            } else {
+              blur.mutate(input, { onSuccess, onError })
+            }
           } catch (error) {
             toast.error(
               error instanceof Error
@@ -93,12 +118,17 @@ const BlurImageScreen = () => {
     setFile(null)
     setFace(null)
     setApiError(null)
+    setResultUrl(null)
     resetUpload()
+    blur.reset()
+    blurFiltered.reset()
   }
 
   return (
     <main className="relative flex h-screen max-h-dvh w-full flex-col items-center justify-center overflow-hidden overflow-x-hidden bg-[#131517] bg-[radial-gradient(#ffffff14_1px,transparent_1px)] bg-[length:30px_30px] px-4 py-6 text-white">
-      {file ? (
+      {resultUrl ? (
+        <BlurResult url={resultUrl} onReset={handleReset} />
+      ) : file ? (
         <div className="flex h-full w-full flex-col">
           <div
             aria-hidden={isLoading}
@@ -132,6 +162,8 @@ const BlurImageScreen = () => {
                 onClick={() => {
                   setApiError(null)
                   resetUpload()
+                  blur.reset()
+                  blurFiltered.reset()
                 }}
               >
                 Dismiss
@@ -146,6 +178,7 @@ const BlurImageScreen = () => {
             <UploadProgress
               isPreparing={isPending}
               isUploading={isS3Uploading}
+              isBlurring={isBlurring}
               percentage={percentage}
             />
           )}

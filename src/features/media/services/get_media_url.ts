@@ -12,6 +12,7 @@ import { Redis } from "@upstash/redis";
 import type { MEDIA_TYPE } from "@/generated/prisma/enums";
 import { generateMediaKey } from "../lib/media-key";
 import { getMaxMediaSize, normalizeMediaType } from "../lib/media-types";
+import { getMedia } from "./get_media";
 
 const PRESIGN_EXPIRES_IN = 60 * 10; // 10 minutes for uploads
 const ONE_DAY_SECONDS = 60 * 60 * 24; // 1 day for reads
@@ -82,7 +83,8 @@ export const getUploadUrl = async (key: string, type: string) => {
 export type GetMediaUrlInput = {
   userId: string;
   mediaId: string;
-  mediaType: MEDIA_TYPE;
+  mediaType?: MEDIA_TYPE;
+  media_name?: string;
   optionalId?: string;
 };
 
@@ -91,9 +93,31 @@ export const getMediaUrl = async ({
   userId,
   mediaId,
   mediaType,
+  media_name,
   optionalId,
 }: GetMediaUrlInput): Promise<string> => {
-  const mediaKey = generateMediaKey(userId, mediaId, mediaType, optionalId);
+  let resolvedType = mediaType;
+  let resolvedName = media_name;
+
+  if (!resolvedType || !resolvedName) {
+    const media = await getMedia(mediaId, userId);
+    if (!media) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Media not found",
+      });
+    }
+    resolvedType ??= media.media_type;
+    resolvedName ??= media.file_name;
+  }
+
+  const mediaKey = generateMediaKey(
+    userId,
+    mediaId,
+    resolvedType,
+    resolvedName,
+    optionalId,
+  );
   const cacheKey = `media:url:${mediaKey}`;
 
   let cached: string | null = null;

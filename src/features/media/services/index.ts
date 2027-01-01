@@ -4,6 +4,7 @@ import { db } from "@/prisma/db";
 import { generateMediaKey } from "../lib/media-key";
 import { getMaxMediaSize, normalizeMediaType } from "../lib/media-types";
 import { getUploadUrl } from "./get_media_url";
+import { invalidateMediaCache } from "./get_media";
 
 const MAX_FILE_NAME_LENGTH = 255;
 
@@ -68,12 +69,21 @@ export const uploadMedia = async ({
   });
 
   try {
-    const key = generateMediaKey(userId, created.id, media_type, optional_id);
+    const key = generateMediaKey(
+      userId,
+      created.id,
+      media_type,
+      fileName,
+      optional_id,
+    );
     const { url } = await getUploadUrl(key, file_type);
 
     return { url, key, mediaId: created.id, maxSize,contentType };
   } catch (error) {
-    await db.media.delete({ where: { id: created.id } }).catch(() => { });
+    await Promise.all([
+      db.media.delete({ where: { id: created.id } }).catch(() => {}),
+      invalidateMediaCache(userId, created.id),
+    ]);
     throw error;
   }
 };

@@ -1,7 +1,7 @@
 
 "use server";
 
-import { generateMediaKey } from "@/features/media";
+import { generateMediaKey, invalidateMediaCache } from "@/features/media";
 import { db } from "@/prisma/db";
 import { BlurMethod } from "@blurfield/js";
 import { TRPCError } from "@trpc/server";
@@ -62,7 +62,7 @@ async function generateImage({
   }
 
   // 2. Validate optional face
-  let faceMediaId: string | undefined;
+  let faceMedia: { id: string; file_name: string } | undefined;
 
   if (faceId) {
     const face = await db.face.findFirst({
@@ -89,6 +89,7 @@ async function generateImage({
       },
       select: {
         id: true,
+        file_name: true,
       },
     });
 
@@ -98,8 +99,6 @@ async function generateImage({
         message: "Face media has already been deleted",
       });
     }
-
-    faceMediaId = faceMedia.id;
   }
 
   // 3. Create generated media + generation atomically
@@ -132,6 +131,7 @@ async function generateImage({
   );
 
   const cacheKey = getGenerationCacheKey(userId, generation.id);
+  let outputKey: string | undefined;
 
   try {
     // 4. Cache initial generation state
@@ -145,31 +145,36 @@ async function generateImage({
       createdAt: generation.createdAt.toISOString(),
     });
 
-    // 5. Generate storage keys
+    // 5. Generate storage keys (media was already fetched above)
     const inputKey = generateMediaKey(
       userId,
       mediaId,
       "USER",
-      MEDIA_KEY_SEGMENT
+      media.file_name,
+      MEDIA_KEY_SEGMENT,
     );
 
     // IMPORTANT: output belongs to the newly created media.
-    const outputKey = generateMediaKey(
+    outputKey = generateMediaKey(
       userId,
       generationMedia.id,
       "SERVER_GENERATED",
-      MEDIA_KEY_SEGMENT
+      generationMedia.file_name,
+      MEDIA_KEY_SEGMENT,
     );
 
-    const faceKey = faceMediaId
+    const faceKey = faceMedia
       ? generateMediaKey(
           userId,
-          faceMediaId,
+          faceMedia.id,
           "USER",
-          FACE_KEY_SEGMENT
+          faceMedia.file_name,
+          FACE_KEY_SEGMENT,
         )
       : undefined;
 
+      //debug
+      console.log(inputKey,outputKey,{userId})
     // 6. Call Blurfield
     const result = faceKey
       ? await blurfield.blurPhotoEveryoneFiltered({
@@ -204,6 +209,7 @@ async function generateImage({
       redis.del(cacheKey).catch((err) =>
         console.error("Redis cleanup failed:", err)
       ),
+      invalidateMediaCache(userId, generationMedia.id, outputKey),
       db.$transaction(async (tx) => {
         await tx.imageGeneration.deleteMany({
           where: { id: generation.id, userId },
