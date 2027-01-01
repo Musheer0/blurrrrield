@@ -8,7 +8,12 @@ import {
   blurImage,
   blurImageFiltered,
 } from "@/features/image/services/blur_image";
-import { MEDIA_KEY_SEGMENT } from "@/features/image/lib/constants";
+import {
+  IMAGES_PAGE_SIZE,
+  MAX_IMAGES_PAGE_SIZE,
+  MEDIA_KEY_SEGMENT,
+} from "@/features/image/lib/constants";
+import { getImagesPage } from "@/features/image/services/get_images";
 import { blur_method } from "@/generated/prisma/enums";
 
 const withGeneratedImageUrl = async (
@@ -27,6 +32,21 @@ const withGeneratedImageUrl = async (
 };
 
 export const imageRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      z.object({
+        tab: z.enum(["uploaded", "generated"]).default("uploaded"),
+        cursor: z.string().min(1).optional(),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_IMAGES_PAGE_SIZE)
+          .default(IMAGES_PAGE_SIZE),
+      }),
+    )
+    .query(({ ctx, input }) => getImagesPage({ userId: ctx.user.id, ...input })),
+
   upload: protectedProcedure
     .input(
       z.object({
